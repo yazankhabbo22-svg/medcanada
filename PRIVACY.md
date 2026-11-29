@@ -1,6 +1,6 @@
 # MedCanada Privacy Policy
 
-_Last updated: [date]_
+_Last updated: November 29, 2026_
 
 MedCanada helps students compare Canadian medical school admission requirements.
 
@@ -12,4 +12,4 @@ MedCanada helps students compare Canadian medical school admission requirements.
 
 **Children.** MedCanada is meant for high school and university students. It doesn't knowingly collect information from anyone.
 
-**Contact.** Questions? Email [your email address].
+**Contact.** Questions? Email khabbo2006@gmail.com.
