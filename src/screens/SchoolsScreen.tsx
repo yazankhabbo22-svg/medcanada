@@ -124,8 +124,9 @@ function SchoolRow({ school, situation, onPress }: { school: School; situation: 
     <Pressable onPress={onPress} style={({ pressed }) => [st.row, pressed && { backgroundColor: colors.surface }]} accessibilityRole="button">
       <Text style={st.rowTitle}>{school.name}</Text>
       <Text style={st.rowMeta}>
-        {school.city.split('(')[0].trim()}, {school.province} · {school.years} · {seats}
+        {school.mainCity}, {school.province} · {school.years} · {seats}
       </Text>
+      {school.campuses ? <Text style={st.rowMeta}>{school.campuses}</Text> : null}
       <Text style={st.rowMeta}>
         GPA {gpa} · MCAT {school.mcatRequired} · Casper {school.casperRequired}
       </Text>

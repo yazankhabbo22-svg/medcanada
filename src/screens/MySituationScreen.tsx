@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PROVINCES, shortGpa } from '../data';
 import {
   DegreeStatus,
+  isHomePool,
   Ranked,
   Situation,
   Stage,
@@ -144,8 +145,12 @@ function ResultCard({ r, n, onPress }: { r: Ranked; n: number; onPress: () => vo
         <View style={{ flex: 1 }}>
           <Text style={st.resultTitle}>{r.school.name}</Text>
           <Text style={st.sub}>
-            {r.school.city.split('(')[0].trim()}, {r.school.province}
+            {r.school.mainCity}, {r.school.province} ·{' '}
+            <Text style={{ color: isHomePool(r.path) ? colors.green : colors.amber, fontWeight: '600' }}>
+              {isHomePool(r.path) ? 'Your province' : 'Out of province'}
+            </Text>
           </Text>
+          {r.school.campuses ? <Text style={st.campus}>{r.school.campuses}</Text> : null}
         </View>
       </View>
       <View style={st.stats}>
@@ -184,6 +189,7 @@ const st = StyleSheet.create({
   rankText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   resultTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
   sub: { fontSize: 13, color: colors.textWeak },
+  campus: { fontSize: 12, color: colors.textWeak, marginTop: 2 },
   stats: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.sm, paddingVertical: 8 },
   statK: { fontSize: 10, color: colors.textWeak, letterSpacing: 0.5 },
   statV: { fontSize: 14, fontWeight: '600', color: colors.text, textAlign: 'center' },

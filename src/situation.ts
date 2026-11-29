@@ -122,8 +122,11 @@ export function rankSchools(s: Situation, sort: 'best' | 'seats'): Ranked[] {
       return b.seats - a.seats;
     });
   }
+  // Best fit: schools in your own province's pool always come first, then the rest.
+  const home = (r: Ranked) => (isHomePool(r.path) ? 0 : 1);
   return rows.sort(
     (a, b) =>
+      home(a) - home(b) ||
       FIT_ORDER[a.fit] - FIT_ORDER[b.fit] ||
       gpaNumber(a.path?.min_gpa_for_you) - gpaNumber(b.path?.min_gpa_for_you) ||
       (b.seats ?? -1) - (a.seats ?? -1),

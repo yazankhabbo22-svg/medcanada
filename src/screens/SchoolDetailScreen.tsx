@@ -30,7 +30,8 @@ export default function SchoolDetailScreen({
         </Text>
       </Pressable>
       <Text style={st.h1}>{school.name}</Text>
-      <Text style={st.sub}>{school.city.split('(')[0].trim()}, {school.province}</Text>
+      <Text style={st.sub}>{school.mainCity}, {school.province}</Text>
+      {school.campuses ? <Text style={[st.sub, { color: colors.primary }]}>{school.campuses}</Text> : null}
 
       {school.guidance ? (
         <View style={st.guide}>

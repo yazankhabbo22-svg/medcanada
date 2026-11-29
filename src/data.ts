@@ -64,6 +64,8 @@ export type School = RawSchool & {
   casperRequired: TriState;
   guidance: string;
   sourceList: string[];
+  mainCity: string; // "Calgary"
+  campuses: string; // "Plus Lethbridge campus via Southern Alberta Medical Program"
 };
 
 export type TriState = 'Yes' | 'No' | 'Varies' | 'See page';
@@ -118,6 +120,14 @@ function triState(parsed: unknown): TriState {
   return 'See page';
 }
 
+// "Calgary (plus Lethbridge campus via ...)" -> "Plus Lethbridge campus via ..."
+function campusesOf(city: string | null | undefined): string {
+  const m = (city ?? '').match(/\((.+)\)\s*$/);
+  if (!m) return '';
+  const t = m[1].trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 const GUIDANCE_PREFIX = /^\s*DERIVED GUIDANCE \(not official text\):\s*/i;
 
 function toSchool(r: RawSchool): School {
@@ -137,6 +147,8 @@ function toSchool(r: RawSchool): School {
     mcatRequired: triState(mcatParsed),
     casperRequired: triState(casperParsed),
     guidance: (r.high_school_guidance ?? '').replace(GUIDANCE_PREFIX, ''),
+    mainCity: (r.city ?? '').split('(')[0].trim(),
+    campuses: campusesOf(r.city),
     sourceList: (r.sources ?? '')
       .split('|')
       .map((s) => s.trim())
