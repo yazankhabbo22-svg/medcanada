@@ -12,6 +12,8 @@ export const colors = {
   greenSoft: '#dcfce7',
   amber: '#92400e',
   amberSoft: '#fef3c7',
+  red: '#991b1b',
+  redSoft: '#fee2e2',
   blue: '#1e40af',
   blueSoft: '#dbeafe',
   gray: '#4b5563',

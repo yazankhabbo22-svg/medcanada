@@ -1,7 +1,8 @@
 import React from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { School, gpaLabel, parseJsonField, pathFor, provinceName } from '../data';
-import { STAGE_LABEL, Situation, estimateSeats, isHomePool, studentType } from '../situation';
+import { STAGE_LABEL, Situation, isHomePool, seatsFor, studentType } from '../situation';
+import { totalSeatsNote } from '../seats';
 import { Accordion, Card, DataView, KV } from '../components';
 import { colors, radius } from '../theme';
 
@@ -17,8 +18,8 @@ export default function SchoolDetailScreen({
   onEditSituation: () => void;
 }) {
   const path = situation ? pathFor(school.key, studentType(situation), situation.province) : undefined;
-  const home = situation ? isHomePool(path) : null;
-  const seats = estimateSeats(school, path);
+  const info = seatsFor(school, situation);
+  const home = info ? (info.pool === 'open' ? null : isHomePool(info)) : null;
   const streams = school.streamsParsed;
   const casper = school.casperParsed;
 
@@ -67,8 +68,8 @@ export default function SchoolDetailScreen({
             </Pressable>
           </View>
           {path.plan_for_you ? <Text style={[st.body, { marginVertical: 8 }]}>{path.plan_for_you}</Text> : null}
-          <KV k="Your pool" v={path.pool} />
-          <KV k="Seats for you" v={seats !== null ? `About ${seats} seats` : path.seats_for_you} />
+          <KV k="Your pool" v={info ? info.poolText : path.pool} />
+          <KV k="Seats for you" v={info ? info.long : path.seats_for_you} />
           <KV k="Minimum GPA for you" v={gpaLabel(path.min_gpa_for_you)} />
           <KV k="Before you apply" v={path.university_needed} />
           <KV k="MCAT" v={path.mcat} />
@@ -103,7 +104,7 @@ export default function SchoolDetailScreen({
         <ShareBox label="In-province share" text={school.in_province_share} yours={home === true} />
         <ShareBox label="Out-of-province share" text={school.out_of_province_share} yours={home === false} />
         <KV k="Location" v={school.city} />
-        <KV k="Class size" v={school.classSize ? String(school.classSize) : 'Not published'} />
+        <KV k="Class size" v={totalSeatsNote(school.key) ?? (school.classSize ? String(school.classSize) : 'Not published')} />
         <KV k="Program length" v={school.years} />
         <KV k="Residency" v={school.residency_definition} />
         <KV k="Citizenship" v={school.citizenship} />

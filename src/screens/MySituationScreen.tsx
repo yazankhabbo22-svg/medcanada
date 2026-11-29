@@ -136,8 +136,9 @@ export default function MySituationScreen({
 }
 
 function ResultCard({ r, n, situation, onPress }: { r: Ranked; n: number; situation: Situation; onPress: () => void }) {
-  const pool = poolLabel(r.school, r.path, situation);
-  const toneColor = pool.tone === 'green' ? colors.green : pool.tone === 'blue' ? colors.blue : colors.amber;
+  const pool = poolLabel(r.school, r.info, situation);
+  const toneColor =
+    pool.tone === 'green' ? colors.green : pool.tone === 'blue' ? colors.blue : pool.tone === 'red' ? colors.red : colors.amber;
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [st.result, pressed && { backgroundColor: colors.surface }]}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
@@ -160,7 +161,7 @@ function ResultCard({ r, n, situation, onPress }: { r: Ranked; n: number; situat
         <Stat k="Degree" v={r.school.needsDegree ? 'Needed' : 'No'} />
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={st.seats}>{seatsLabel(r.seats)}</Text>
+        <Text style={st.seats}>{seatsLabel(r.info)}</Text>
         <Badge label={r.fit} tone={fitTone(r.fit)} />
       </View>
       <Text style={st.campus}>Interview: {r.school.interviewShort}</Text>

@@ -3,12 +3,13 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { colors, radius } from './theme';
 import { humanizeKey } from './data';
 
-export function Badge({ label, tone = 'gray' }: { label: string; tone?: 'green' | 'amber' | 'blue' | 'gray' }) {
+export function Badge({ label, tone = 'gray' }: { label: string; tone?: 'green' | 'amber' | 'blue' | 'gray' | 'red' }) {
   const map = {
     green: [colors.greenSoft, colors.green],
     amber: [colors.amberSoft, colors.amber],
     blue: [colors.blueSoft, colors.blue],
     gray: [colors.graySoft, colors.gray],
+    red: [colors.redSoft, colors.red],
   } as const;
   const [bg, fg] = map[tone];
   return (
@@ -18,8 +19,9 @@ export function Badge({ label, tone = 'gray' }: { label: string; tone?: 'green' 
   );
 }
 
-export function fitTone(fit: string): 'green' | 'amber' | 'blue' | 'gray' {
+export function fitTone(fit: string): 'green' | 'amber' | 'blue' | 'gray' | 'red' {
   if (fit === 'Strong fit') return 'green';
+  if (fit === 'No seats for you') return 'red';
   if (fit === 'Needs a degree first') return 'amber';
   if (fit === 'Possible') return 'blue';
   return 'gray';

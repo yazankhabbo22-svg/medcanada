@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PROVINCES, SCHOOLS, School, shortGpa, pathFor, provinceName } from '../data';
-import { STAGE_LABEL, Situation, hasDegree, isHomePool, studentType } from '../situation';
+import { STAGE_LABEL, Situation, hasDegree, isHomePool, seatsFor, studentType } from '../situation';
 import { Badge, Chip, Picker } from '../components';
 import { colors, radius } from '../theme';
 
@@ -132,7 +132,8 @@ function SchoolRow({ school, situation, onPress }: { school: School; situation: 
       </Text>
       {situation ? (
         <View style={st.badges}>
-          {isHomePool(path) ? <Badge label="Home pool" tone="green" /> : null}
+          {isHomePool(seatsFor(school, situation)) ? <Badge label="Seats for you" tone="green" /> : null}
+          {seatsFor(school, situation)?.pool === 'none' ? <Badge label="No seats for you" tone="red" /> : null}
           {school.needsDegree && !hasDegree(situation) ? <Badge label="Needs degree" tone="amber" /> : null}
         </View>
       ) : null}

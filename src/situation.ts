@@ -2,6 +2,7 @@
 // compete for, how well each school fits, and the road-to-med-school steps.
 // Pure functions only, so it's easy to test.
 
+import { SeatInfo, seatInfo } from './seats';
 import {
   SCHOOLS,
   School,
@@ -37,47 +38,32 @@ export function hasDegree(s: Situation): boolean {
   return s.stage === 'grad' || (s.stage === 'university' && s.degree === 'yes');
 }
 
-export function isHomePool(path: SchoolPath | undefined): boolean {
-  if (!path) return false;
-  return /^home/i.test(path.pool) || /^your pool$/i.test(path.seats_for_you.trim());
+export function seatsFor(school: School, s: Situation | null): SeatInfo | null {
+  return s ? seatInfo(school.key, school.province, s.province) : null;
 }
 
-// Rough number of seats this student competes for, or null if unknown.
-export function estimateSeats(school: School, path: SchoolPath | undefined): number | null {
-  if (!path) return null;
-  const cs = school.classSize;
-  const t = path.seats_for_you ?? '';
-  if (isHomePool(path)) {
-    // Some home pools are a slice of the class, e.g. "117 seats (Nova Scotia pool)".
-    const own = t.match(/^(\d+)\s*seats/i);
-    if (own) return parseInt(own[1], 10);
-    if (/not published/i.test(t)) return null;
-    return cs;
-  }
-  if (/open to all canadians/i.test(t)) return cs;
-  if (/focused/i.test(t)) return null;
-  if (/almost none/i.test(t)) {
-    const m = t.match(/(\d+)\s*places?/i);
-    return m ? parseInt(m[1], 10) : 0;
-  }
-  let m = t.match(/max\.?\s*(\d+)\b(?!\s*%)/i);
-  if (m) return parseInt(m[1], 10);
-  m = t.match(/(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+)/i);
-  if (m) return Math.round((parseFloat(m[1]) / 100) * parseInt(m[2], 10));
-  m = t.match(/(\d+(?:\.\d+)?)\s*%/);
-  if (m && cs) return Math.round((parseFloat(m[1]) / 100) * cs);
-  m = t.match(/(\d+)\s*(seats|places)/i);
-  if (m) return parseInt(m[1], 10);
-  return null;
+// True when seats are set aside for your province (your own province's school,
+// or e.g. PEI seats at Dalhousie, or territory residents counting as Albertans).
+export function isHomePool(info: SeatInfo | null): boolean {
+  return !!info && (info.pool === 'home' || info.pool === 'reserved');
 }
 
-export type Fit = 'Strong fit' | 'Possible' | 'Reach' | 'Needs a degree first';
+// Seats this student competes for (best estimate), or null if unknown.
+export function estimateSeats(info: SeatInfo | null): number | null {
+  return info ? info.n : null;
+}
 
-export function fitFor(school: School, path: SchoolPath | undefined, s: Situation): Fit {
-  if (school.needsDegree && !hasDegree(s)) return 'Needs a degree first';
-  if (isHomePool(path)) return 'Strong fit';
-  const seats = estimateSeats(school, path);
-  if (seats !== null && seats < 10) return 'Reach';
+export type Fit = 'Strong fit' | 'Possible' | 'Reach' | 'Needs a degree first' | 'No seats for you';
+
+export function fitFor(school: School, info: SeatInfo | null, s: Situation): Fit {
+  if (info && info.pool === 'none') return 'No seats for you';
+  // High schoolers and first-degree students who haven't started can't apply yet.
+  // Students with a degree in progress can apply in their final year everywhere.
+  if (school.needsDegree && !hasDegree(s) && !(s.stage === 'university' && s.degree === 'in_progress'))
+    return 'Needs a degree first';
+  // Seats set aside for you: a strong fit, unless there are only a handful (e.g. 3 NB seats at Laval).
+  if (isHomePool(info)) return info && info.n < 10 ? 'Reach' : 'Strong fit';
+  if (info && info.n < 10) return 'Reach';
   return 'Possible';
 }
 
@@ -86,6 +72,7 @@ const FIT_ORDER: Record<Fit, number> = {
   Possible: 1,
   'Needs a degree first': 2,
   Reach: 3,
+  'No seats for you': 4,
 };
 
 // GPA on a 4.0 scale for sorting. "85%" -> 3.4, "No minimum" -> 0,
@@ -103,48 +90,57 @@ export function gpaNumber(v: string | undefined): number {
 export type Ranked = {
   school: School;
   path: SchoolPath | undefined;
+  info: SeatInfo | null;
   seats: number | null;
   fit: Fit;
 };
+
+const POOL_ORDER = { home: 1, reserved: 1, open: 2, other: 3, none: 4 } as const;
 
 export function rankSchools(s: Situation, sort: 'best' | 'seats'): Ranked[] {
   const type = studentType(s);
   const rows: Ranked[] = SCHOOLS.map((school) => {
     const path = pathFor(school.key, type, s.province);
-    return { school, path, seats: estimateSeats(school, path), fit: fitFor(school, path, s) };
+    const info = seatsFor(school, s);
+    return { school, path, info, seats: estimateSeats(info), fit: fitFor(school, info, s) };
   });
+  const seatsOf = (r: Ranked) => r.info?.rankN ?? r.seats ?? -1;
   if (sort === 'seats') {
-    // Schools with a known number come first; unknown ones go last (never hidden).
-    return rows.sort((a, b) => {
-      if (a.seats === null && b.seats === null) return a.school.name.localeCompare(b.school.name);
-      if (a.seats === null) return 1;
-      if (b.seats === null) return -1;
-      return b.seats - a.seats;
-    });
+    // Seats set aside for your province come first (most seats first), then schools where you
+    // compete in an open or out-of-province pool (most seats first), then schools with none.
+    const tier = (r: Ranked) => (isHomePool(r.info) ? 0 : r.info?.pool === 'none' ? 2 : 1);
+    return rows.sort(
+      (a, b) =>
+        tier(a) - tier(b) ||
+        seatsOf(b) - seatsOf(a) ||
+        (b.info?.total ?? 0) - (a.info?.total ?? 0) ||
+        a.school.name.localeCompare(b.school.name),
+    );
   }
-  // Best fit: schools in your own province first, then schools with seats reserved
-  // for your province elsewhere (e.g. PEI seats at Memorial), then everything else.
-  const home = (r: Ranked) => (r.school.province === s.province ? 0 : isHomePool(r.path) ? 1 : 2);
+  // Best fit: schools in your own province first, then schools with seats set aside
+  // for you elsewhere (e.g. PEI seats at Dalhousie), then open schools, then the rest.
+  const home = (r: Ranked) => (r.school.province === s.province ? 0 : r.info ? POOL_ORDER[r.info.pool] : 3);
   return rows.sort(
     (a, b) =>
       home(a) - home(b) ||
       FIT_ORDER[a.fit] - FIT_ORDER[b.fit] ||
-      gpaNumber(a.path?.min_gpa_for_you) - gpaNumber(b.path?.min_gpa_for_you) ||
-      (b.seats ?? -1) - (a.seats ?? -1),
+      seatsOf(b) - seatsOf(a) ||
+      gpaNumber(a.path?.min_gpa_for_you) - gpaNumber(b.path?.min_gpa_for_you),
   );
 }
 
-export type PoolLabel = { text: string; tone: 'green' | 'blue' | 'amber' };
+export type PoolLabel = { text: string; tone: 'green' | 'blue' | 'amber' | 'red' };
 
-// "Your province" / "Seats reserved for you" / "Out of province"
-export function poolLabel(school: School, path: SchoolPath | undefined, s: Situation): PoolLabel {
+export function poolLabel(school: School, info: SeatInfo | null, s: Situation): PoolLabel {
+  if (info?.pool === 'none') return { text: 'No seats for you', tone: 'red' };
   if (school.province === s.province) return { text: 'Your province', tone: 'green' };
-  if (isHomePool(path)) return { text: 'Seats reserved for you', tone: 'blue' };
+  if (isHomePool(info)) return { text: 'Seats reserved for you', tone: 'blue' };
+  if (info?.pool === 'open') return { text: 'Open to all Canadians', tone: 'blue' };
   return { text: 'Out of province', tone: 'amber' };
 }
 
-export function seatsLabel(seats: number | null): string {
-  return seats === null ? 'Seats not published' : `About ${seats} seats for you`;
+export function seatsLabel(info: SeatInfo | null): string {
+  return info ? info.short : 'Seats not published';
 }
 
 export type RoadStep = { title: string; text: string };
@@ -163,12 +159,12 @@ export function roadmap(s: Situation, ranked: Ranked[]): RoadStep[] {
   } else if (s.stage === 'high_school') {
     steps.push({
       title: 'Start university',
-      text: `Pick a program you'll do well in. ${total - needDeg} schools let you apply before finishing a degree.`,
+      text: `Pick a program you'll do well in. ${total - needDeg} schools let you apply after 2 or 3 years of university; the other ${needDeg} want a finished degree.`,
     });
   } else {
     steps.push({
       title: 'Finish your degree',
-      text: `${needDeg} schools want it complete. ${total - needDeg} let you apply earlier.`,
+      text: `${needDeg} schools need your degree finished before classes start, but you can apply during your final year. The other ${total - needDeg} let you apply after 2 or 3 years.`,
     });
   }
 
