@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { PROVINCES, gpaLabel } from '../data';
+import { PROVINCES, shortGpa } from '../data';
 import {
   DegreeStatus,
   Ranked,
@@ -149,7 +149,7 @@ function ResultCard({ r, n, onPress }: { r: Ranked; n: number; onPress: () => vo
         </View>
       </View>
       <View style={st.stats}>
-        <Stat k="GPA" v={gpaLabel(r.path?.min_gpa_for_you ?? r.school.min_gpa_in_province)} />
+        <Stat k="GPA" v={shortGpa(r.path?.min_gpa_for_you ?? r.school.min_gpa_in_province)} />
         <Stat k="MCAT" v={r.school.mcatRequired} />
         <Stat k="Casper" v={r.school.casperRequired} />
         <Stat k="Degree" v={r.school.needsDegree ? 'Needed' : 'No'} />

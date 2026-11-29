@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { PROVINCES, SCHOOLS, School, gpaLabel, pathFor, provinceName } from '../data';
+import { PROVINCES, SCHOOLS, School, shortGpa, pathFor, provinceName } from '../data';
 import { STAGE_LABEL, Situation, hasDegree, isHomePool, studentType } from '../situation';
 import { Badge, Chip, Picker } from '../components';
 import { colors, radius } from '../theme';
@@ -49,7 +49,12 @@ export default function SchoolsScreen({
 
   const header = (
     <View style={{ gap: 12, paddingBottom: 8 }}>
-      <Text style={st.h1}>MedCanada</Text>
+      <View style={st.brand}>
+        <View style={st.logo}>
+          <Text style={st.logoText}>+</Text>
+        </View>
+        <Text style={st.h1}>MedCanada</Text>
+      </View>
       <Pressable style={st.banner} onPress={onEditSituation} accessibilityRole="button">
         <Text style={st.bannerText}>
           {situation ? (
@@ -113,7 +118,7 @@ export default function SchoolsScreen({
 
 function SchoolRow({ school, situation, onPress }: { school: School; situation: Situation | null; onPress: () => void }) {
   const path = situation ? pathFor(school.key, studentType(situation), situation.province) : undefined;
-  const gpa = gpaLabel(path?.min_gpa_for_you ?? school.min_gpa_in_province);
+  const gpa = shortGpa(path?.min_gpa_for_you ?? school.min_gpa_in_province);
   const seats = school.classSize ? `${school.classSize} seats` : 'Seats not published';
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [st.row, pressed && { backgroundColor: colors.surface }]} accessibilityRole="button">
@@ -136,7 +141,10 @@ function SchoolRow({ school, situation, onPress }: { school: School; situation: 
 
 const st = StyleSheet.create({
   content: { padding: 16, paddingBottom: 110, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  h1: { fontSize: 28, fontWeight: '700', color: colors.text, marginTop: 8 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
+  logo: { width: 34, height: 34, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  logoText: { color: '#fff', fontSize: 26, fontWeight: '800', lineHeight: 28 },
+  h1: { fontSize: 28, fontWeight: '700', color: colors.text },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',

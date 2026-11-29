@@ -94,7 +94,7 @@ export function Accordion({
             </Text>
           ) : null}
         </View>
-        <Text style={s.chev}>{open ? '⌃' : '⌄'}</Text>
+        <Text style={[s.chev, { transform: [{ rotate: open ? '-90deg' : '90deg' }] }]}>›</Text>
       </Pressable>
       {open ? <View style={s.accBody}>{children}</View> : null}
     </View>
@@ -160,7 +160,7 @@ export function Picker({
     <>
       <Pressable style={s.picker} onPress={() => setOpen(true)} accessibilityRole="button">
         <Text style={[s.pickerText, !current && { color: colors.textWeak }]}>{current?.label ?? placeholder}</Text>
-        <Text style={s.chev}>⌄</Text>
+        <Text style={[s.chev, { transform: [{ rotate: '90deg' }] }]}>›</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={s.backdrop} onPress={() => setOpen(false)}>
@@ -215,7 +215,7 @@ export const s = StyleSheet.create({
   accTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
   accSummary: { fontSize: 13, color: colors.textWeak, marginTop: 2 },
   accBody: { paddingHorizontal: 14, paddingBottom: 14, gap: 10 },
-  chev: { fontSize: 18, color: colors.textWeak, marginLeft: 8 },
+  chev: { fontSize: 22, color: colors.textWeak, marginLeft: 8, lineHeight: 24 },
   kv: { flexDirection: 'row', gap: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border },
   kvK: { flex: 1, fontSize: 13, color: colors.textWeak },
   kvV: { fontSize: 14, color: colors.text, lineHeight: 20 },

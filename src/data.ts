@@ -170,8 +170,32 @@ export function gpaLabel(v: string | null | undefined): string {
   return t;
 }
 
-// Turn a key like "minimum_score" into "Minimum score"
+// Short GPA for small spaces: "75% overall (adjusted)..." -> "75%", "3.20 for Alberta residents" -> "3.20"
+export function shortGpa(v: string | null | undefined): string {
+  const t = (v ?? '').trim();
+  if (!t) return 'See page';
+  if (/no minimum|^none$/i.test(t)) return 'No minimum';
+  const m = t.match(/\b\d+(?:\.\d+)?\s*%|\b\d\.\d+\b/);
+  if (m) return m[0].replace(/\s+/g, '');
+  // Quebec schools use R scores / CAG instead of GPA
+  const r = t.match(/\b(R score|CAG)\s*(\d+(?:\.\d+)?)/i);
+  if (r) return `${/cag/i.test(r[1]) ? 'CAG' : 'R'} ${parseFloat(r[2])}`;
+  return 'See page';
+}
+
+const ACRONYMS: Record<string, string> = {
+  mcat: 'MCAT', cars: 'CARS', gpa: 'GPA', agpa: 'AGPA', mmi: 'MMI', md: 'MD', phd: 'PhD', cpbs: 'CPBS',
+  bbfl: 'BBFL', bbfls: 'BBFLS', psbb: 'PSBB', iac: 'IAC', dsaap: 'DSAAP', bsap: 'BSAP', isap: 'ISAP',
+  saap: 'SAAP', mmtp: 'MMTP', baap: 'BAAP', samp: 'SAMP', uaa: 'UAA', dec: 'DEC', pniq: 'PNIQ', caf: 'CAF',
+};
+
+// Turn a key like "min_cars_in_province" into "Min CARS in province"
 export function humanizeKey(k: string): string {
-  const s = k.replace(/_/g, ' ').trim();
+  const s = k
+    .replace(/_/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .map((w) => ACRONYMS[w.toLowerCase()] ?? w.toLowerCase())
+    .join(' ');
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
