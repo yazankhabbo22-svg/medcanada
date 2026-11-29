@@ -89,6 +89,16 @@ export default function SchoolDetailScreen({
 
       <Text style={st.h2}>Full details</Text>
 
+      {school.campusOptions ? (
+        <Accordion title="Campus options" summary={school.campusOptions.split('\n')[0]} initiallyOpen>
+          {school.campusOptions.split('\n\n').map((para, i) => (
+            <Text key={i} style={i === 0 ? st.cardTitle : st.body}>
+              {para}
+            </Text>
+          ))}
+        </Accordion>
+      ) : null}
+
       <Accordion title="Seats and residency" initiallyOpen>
         <ShareBox label="In-province share" text={school.in_province_share} yours={home === true} />
         <ShareBox label="Out-of-province share" text={school.out_of_province_share} yours={home === false} />
@@ -113,6 +123,10 @@ export default function SchoolDetailScreen({
         <KV k="GPA notes" v={school.gpa_notes} />
         <KV k="MCAT required" v={school.mcatRequired} />
         <KV k="MCAT details" v={<DataView value={school.mcatParsed} skip={['required']} />} />
+      </Accordion>
+
+      <Accordion title="Interview" summary={school.interviewShort}>
+        <DataView value={school.interviewParsed} labels={INTERVIEW_LABELS} />
       </Accordion>
 
       <Accordion title="Casper" summary={school.casperRequired === 'Yes' ? 'Required' : school.casperRequired === 'No' ? 'Not required' : 'See page'}>
@@ -143,6 +157,15 @@ export default function SchoolDetailScreen({
     </ScrollView>
   );
 }
+
+const INTERVIEW_LABELS: Record<string, string> = {
+  format: 'Format',
+  where: 'Where',
+  when: 'When',
+  how_chosen: 'Who gets invited',
+  weight: 'How much it counts',
+  note: 'Good to know',
+};
 
 function ShareBox({ label, text, yours }: { label: string; text: string; yours: boolean }) {
   return (

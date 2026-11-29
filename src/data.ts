@@ -31,6 +31,8 @@ export type RawSchool = {
   special_streams: string; // JSON text
   high_school_guidance: string;
   sources: string; // URLs separated by " | "
+  interview?: string | null; // JSON text
+  campus_options?: string | null; // plain text, e.g. Calgary's Lethbridge option
 };
 
 export type SchoolPath = {
@@ -66,6 +68,9 @@ export type School = RawSchool & {
   sourceList: string[];
   mainCity: string; // "Calgary"
   campuses: string; // "Plus Lethbridge campus via Southern Alberta Medical Program"
+  interviewParsed: unknown;
+  interviewShort: string; // "MMI · Virtual"
+  campusOptions: string;
 };
 
 export type TriState = 'Yes' | 'No' | 'Varies' | 'See page';
@@ -128,6 +133,21 @@ function campusesOf(city: string | null | undefined): string {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
+// { format: "Multiple Mini-Interview (MMI)...", where: "Virtual" } -> "MMI · Virtual"
+function interviewShortOf(iv: unknown): string {
+  if (!iv || typeof iv !== 'object') return 'See page';
+  const o = iv as Record<string, unknown>;
+  const f = String(o.format ?? '');
+  const w = String(o.where ?? '');
+  let type = 'See page';
+  if (/MPI|personal interview/i.test(f)) type = 'Personal interviews';
+  else if (/(MMI|MEM)/.test(f) && /panel|circle/i.test(f)) type = 'MMI + panel';
+  else if (/(MMI|MEM)/.test(f)) type = 'MMI';
+  else if (/panel/i.test(f)) type = 'Panel';
+  const where = /in person/i.test(w) ? 'In person' : /virtual|online|zoom/i.test(w) ? 'Virtual' : '';
+  return where ? `${type} · ${where}` : type;
+}
+
 const GUIDANCE_PREFIX = /^\s*DERIVED GUIDANCE \(not official text\):\s*/i;
 
 function toSchool(r: RawSchool): School {
@@ -149,6 +169,9 @@ function toSchool(r: RawSchool): School {
     guidance: (r.high_school_guidance ?? '').replace(GUIDANCE_PREFIX, ''),
     mainCity: (r.city ?? '').split('(')[0].trim(),
     campuses: campusesOf(r.city),
+    interviewParsed: parseJsonField(r.interview),
+    interviewShort: interviewShortOf(parseJsonField(r.interview)),
+    campusOptions: (r.campus_options ?? '').trim(),
     sourceList: (r.sources ?? '')
       .split('|')
       .map((s) => s.trim())

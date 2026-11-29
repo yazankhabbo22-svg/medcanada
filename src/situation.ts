@@ -122,8 +122,9 @@ export function rankSchools(s: Situation, sort: 'best' | 'seats'): Ranked[] {
       return b.seats - a.seats;
     });
   }
-  // Best fit: schools in your own province's pool always come first, then the rest.
-  const home = (r: Ranked) => (isHomePool(r.path) ? 0 : 1);
+  // Best fit: schools in your own province first, then schools with seats reserved
+  // for your province elsewhere (e.g. PEI seats at Memorial), then everything else.
+  const home = (r: Ranked) => (r.school.province === s.province ? 0 : isHomePool(r.path) ? 1 : 2);
   return rows.sort(
     (a, b) =>
       home(a) - home(b) ||
@@ -133,11 +134,22 @@ export function rankSchools(s: Situation, sort: 'best' | 'seats'): Ranked[] {
   );
 }
 
+export type PoolLabel = { text: string; tone: 'green' | 'blue' | 'amber' };
+
+// "Your province" / "Seats reserved for you" / "Out of province"
+export function poolLabel(school: School, path: SchoolPath | undefined, s: Situation): PoolLabel {
+  if (school.province === s.province) return { text: 'Your province', tone: 'green' };
+  if (isHomePool(path)) return { text: 'Seats reserved for you', tone: 'blue' };
+  return { text: 'Out of province', tone: 'amber' };
+}
+
 export function seatsLabel(seats: number | null): string {
   return seats === null ? 'Seats not published' : `About ${seats} seats for you`;
 }
 
 export type RoadStep = { title: string; text: string };
+
+const SHORT_NAME: Record<string, string> = { utoronto: 'Toronto', western: 'Western', ualberta: 'Alberta', ucalgary: 'Calgary' };
 
 export function roadmap(s: Situation, ranked: Ranked[]): RoadStep[] {
   const total = SCHOOLS.length;
@@ -172,6 +184,12 @@ export function roadmap(s: Situation, ranked: Ranked[]): RoadStep[] {
     });
   }
   steps.push({ title: 'Plan the tests', text: `MCAT matters at ${mcatN} schools and Casper at ${casperN}.` });
+  const mmiN = SCHOOLS.filter((x) => x.interviewShort.startsWith('MMI')).length;
+  const others = SCHOOLS.filter((x) => !x.interviewShort.startsWith('MMI')).map((x) => `${SHORT_NAME[x.key] ?? x.mainCity} (${x.interviewShort.split(' · ')[0].toLowerCase()})`);
+  steps.push({
+    title: 'Get ready for interviews',
+    text: `${mmiN} of ${total} schools use MMIs: short, timed scenario stations.${others.length ? ` The others: ${others.join(', ')}.` : ''} Each school page shows its format and dates.`,
+  });
   steps.push({ title: 'Apply', text: "Many deadlines fall in early October. Check each school's page." });
   return steps;
 }

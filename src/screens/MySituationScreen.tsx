@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PROVINCES, shortGpa } from '../data';
 import {
   DegreeStatus,
-  isHomePool,
+  poolLabel,
   Ranked,
   Situation,
   Stage,
@@ -91,7 +91,7 @@ export default function MySituationScreen({
           />
           <View style={{ gap: 10, marginTop: 12 }}>
             {shown.map((r, i) => (
-              <ResultCard key={r.school.key} r={r} n={i + 1} onPress={() => onOpenSchool(r.school.key)} />
+              <ResultCard key={r.school.key} r={r} n={i + 1} situation={situation as Situation} onPress={() => onOpenSchool(r.school.key)} />
             ))}
           </View>
           {ranked.length > 3 ? (
@@ -135,7 +135,9 @@ export default function MySituationScreen({
   );
 }
 
-function ResultCard({ r, n, onPress }: { r: Ranked; n: number; onPress: () => void }) {
+function ResultCard({ r, n, situation, onPress }: { r: Ranked; n: number; situation: Situation; onPress: () => void }) {
+  const pool = poolLabel(r.school, r.path, situation);
+  const toneColor = pool.tone === 'green' ? colors.green : pool.tone === 'blue' ? colors.blue : colors.amber;
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [st.result, pressed && { backgroundColor: colors.surface }]}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
@@ -146,9 +148,7 @@ function ResultCard({ r, n, onPress }: { r: Ranked; n: number; onPress: () => vo
           <Text style={st.resultTitle}>{r.school.name}</Text>
           <Text style={st.sub}>
             {r.school.mainCity}, {r.school.province} ·{' '}
-            <Text style={{ color: isHomePool(r.path) ? colors.green : colors.amber, fontWeight: '600' }}>
-              {isHomePool(r.path) ? 'Your province' : 'Out of province'}
-            </Text>
+            <Text style={{ color: toneColor, fontWeight: '600' }}>{pool.text}</Text>
           </Text>
           {r.school.campuses ? <Text style={st.campus}>{r.school.campuses}</Text> : null}
         </View>
@@ -163,6 +163,7 @@ function ResultCard({ r, n, onPress }: { r: Ranked; n: number; onPress: () => vo
         <Text style={st.seats}>{seatsLabel(r.seats)}</Text>
         <Badge label={r.fit} tone={fitTone(r.fit)} />
       </View>
+      <Text style={st.campus}>Interview: {r.school.interviewShort}</Text>
     </Pressable>
   );
 }

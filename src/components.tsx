@@ -111,7 +111,15 @@ export function KV({ k, v }: { k: string; v: React.ReactNode }) {
 }
 
 // Shows JSON-ish data as readable text. Never prints raw true/false.
-export function DataView({ value, skip = [] }: { value: unknown; skip?: string[] }) {
+export function DataView({
+  value,
+  skip = [],
+  labels = {},
+}: {
+  value: unknown;
+  skip?: string[];
+  labels?: Record<string, string>;
+}) {
   if (value === null || value === undefined || value === '') return <Text style={s.kvV}>Not listed</Text>;
   if (typeof value === 'boolean') return <Text style={s.kvV}>{value ? 'Yes' : 'No'}</Text>;
   if (typeof value === 'string' || typeof value === 'number') return <Text style={s.kvV}>{String(value)}</Text>;
@@ -135,7 +143,7 @@ export function DataView({ value, skip = [] }: { value: unknown; skip?: string[]
     <View style={{ gap: 8 }}>
       {entries.map(([k, v]) => (
         <View key={k}>
-          <Text style={s.dvKey}>{humanizeKey(k)}</Text>
+          <Text style={s.dvKey}>{labels[k] ?? humanizeKey(k)}</Text>
           <DataView value={v} />
         </View>
       ))}
